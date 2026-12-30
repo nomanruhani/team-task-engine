@@ -1,0 +1,35 @@
+name: Narrative Review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'narrative/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: pip install pyyaml requests
+      - name: Validate narrative
+        run: python3 tools/validate_repo.py .
+      - name: Comment on PR
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.requests.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              body: 'Narrative review complete.',
+            });
